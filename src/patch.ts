@@ -1,8 +1,12 @@
-import { fetch as _fetch } from "./fetch";
+import { fetch } from "./fetch";
+import { WebSocket } from "./websocket";
 
-function fetchPatch() {
-	// Override global fetch (preconnect method is already attached to newFetch)
-	globalThis.fetch = _fetch as typeof globalThis.fetch;
+/** Replace the global fetch. */
+export function fetchPatch(): void {
+	globalThis.fetch = fetch as typeof globalThis.fetch;
 }
 
-export { fetchPatch };
+/** Replace the global WebSocket. */
+export function webSocketPatch(): void {
+	globalThis.WebSocket = WebSocket as unknown as typeof globalThis.WebSocket;
+}

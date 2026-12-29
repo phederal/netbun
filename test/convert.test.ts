@@ -224,9 +224,7 @@ describe("convert", () => {
 		});
 
 		test("should handle complex password with multiple special chars", () => {
-			expect(
-				convert("proxy.example.com:1080:admin:P@$$w0rd!#123<>{}[]"),
-			).toBe(
+			expect(convert("proxy.example.com:1080:admin:P@$$w0rd!#123<>{}[]")).toBe(
 				"socks5://admin:P%40%24%24w0rd!%23123%3C%3E%7B%7D%5B%5D@proxy.example.com:1080",
 			);
 		});
@@ -257,9 +255,7 @@ describe("convert", () => {
 
 		test("should handle password with all URL-reserved characters", () => {
 			// Reserved chars: :/?#[]@!$&'()*+,;=
-			expect(
-				convert("proxy.example.com:1080:user:!$&'()*+,;=/?#[]"),
-			).toBe(
+			expect(convert("proxy.example.com:1080:user:!$&'()*+,;=/?#[]")).toBe(
 				"socks5://user:!%24%26'()*%2B%2C%3B%3D%2F%3F%23%5B%5D@proxy.example.com:1080",
 			);
 		});
@@ -361,9 +357,7 @@ describe("convert", () => {
 		});
 
 		test("should handle https proxy with complex password", () => {
-			expect(
-				convert("https://proxy.example.com:8443:admin:P@$$w0rd!#<>"),
-			).toBe(
+			expect(convert("https://proxy.example.com:8443:admin:P@$$w0rd!#<>")).toBe(
 				"https://admin:P%40%24%24w0rd!%23%3C%3E@proxy.example.com:8443",
 			);
 		});
@@ -527,14 +521,54 @@ describe("convert", () => {
 
 		test("should throw on wrong number of colons (2 colons)", () => {
 			expect(() => convert("proxy.example.com:1080:user")).toThrow(
-				"Expected 1 or 3 colons",
+				"Invalid proxy format",
 			);
 		});
 
 		test("should throw on wrong number of colons (4+ colons)", () => {
 			expect(() => convert("proxy.example.com:1080:user:pass:extra")).toThrow(
-				"Expected 1 or 3 colons",
+				"Invalid proxy format",
 			);
+		});
+
+		test("a password may contain ':' in the @ formats", () => {
+			expect(convert("socks5://user:pa:ss@example.com:1080")).toBe(
+				"socks5://user:pa:ss@example.com:1080",
+			);
+			expect(convert("socks5://example.com:1080@user:pa:ss")).toBe(
+				"socks5://user:pa%3Ass@example.com:1080",
+			);
+		});
+
+		test("a bracketed colon never truncates the password", () => {
+			expect(() => convert("example.com:1080:user:pass[::1]")).toThrow();
+		});
+
+		test("the protocol is case-insensitive", () => {
+			expect(convert("SOCKS5://example.com:1080:user:pass")).toBe(
+				"socks5://user:pass@example.com:1080",
+			);
+			expect(convert("Http://example.com:8080")).toBe(
+				"http://example.com:8080",
+			);
+		});
+
+		test.each([
+			"socks5://user:pass@example.com:1080/",
+			"socks5://user:pass@example.com",
+			"socks5://user:pass@example.com:abc",
+			"socks5://user:pass@example.com:0",
+			"socks5://example.com:65536",
+			"socks5://example.com:1080abc@user:pass",
+			"example.com:+1080",
+			"example.com:1080.5:user:pass",
+			"socks5://user:pass@:1080",
+			"socks5://:pass@example.com:1080",
+			"socks5://:1080@user:pass",
+			"socks5://example.com:1080@:pass",
+			":1080",
+		])("rejects %s", (input) => {
+			expect(() => convert(input)).toThrow();
 		});
 
 		test("should throw on empty username with password", () => {
@@ -615,7 +649,9 @@ describe("convert", () => {
 		test("should not encode when unnecessary", () => {
 			// Characters that don't need encoding: A-Za-z0-9._~-
 			const safeChars = "ABCabc123._~-";
-			const result = convert(`proxy.example.com:1080:${safeChars}:${safeChars}`);
+			const result = convert(
+				`proxy.example.com:1080:${safeChars}:${safeChars}`,
+			);
 
 			expect(result).toBe(
 				`socks5://${safeChars}:${safeChars}@proxy.example.com:1080`,

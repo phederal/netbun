@@ -1,53 +1,59 @@
 {
-	"name": "netbun",
-	"version": "0.4.0",
-	"description": "Zero-dependency socks proxy implementation for bun runtimer.",
-	"type": "module",
-	"main": "./dist/index.js",
-	"module": "./dist/index.js",
-	"types": "./dist/index.d.ts",
-	"exports": {
-		".": {
-			"import": "./dist/index.js",
-			"types": "./dist/index.d.ts"
-		}
-	},
-	"engines": {
-		"bun": ">=1.2.0"
-	},
-	"scripts": {
-		"build": "bun build --target=bun --minify --sourcemap src/index.ts --outdir=dist && bun x tsc",
-		"test": "bun test --timeout 25000 ./test",
-		"lint": "biome check ./src --fix"
-	},
-	"repository": {
-		"type": "git",
-		"url": "https://github.com/phederal/netbun.git"
-	},
-	"bugs": {
-		"url": "https://github.com/phederal/netbun/issues"
-	},
-	"homepage": "https://github.com/phederal/netbun#readme",
-	"keywords": [
-		"bun",
-		"socks",
-		"socks5",
-		"proxy",
-		"fetch",
-		"http",
-		"https",
-		"network"
-	],
-	"author": "phederal",
-	"license": "MIT",
-	"files": [
-		"dist",
-		"LICENSE",
-		"README.md"
-	],
-	"devDependencies": {
-		"@biomejs/biome": "latest",
-		"@types/bun": "latest",
-		"typescript": "^5.9.3"
-	}
+  "name": "netbun",
+  "version": "1.0.0",
+  "description": "Zero-dependency fetch and WebSocket for Bun with SOCKS5, HTTP and HTTPS proxy support.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "engines": {
+    "bun": ">=1.5.0"
+  },
+  "scripts": {
+    "build": "rm -rf dist && bun build --target=bun --packages=external --minify --sourcemap src/index.ts --outdir=dist && bun x tsc",
+    "test": "bun test --timeout 25000 ./test",
+    "bench": "bun bench/index.ts",
+    "lint": "biome check ./src --fix"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/phederal/netbun.git"
+  },
+  "bugs": {
+    "url": "https://github.com/phederal/netbun/issues"
+  },
+  "homepage": "https://github.com/phederal/netbun#readme",
+  "keywords": [
+    "bun",
+    "socks",
+    "socks5",
+    "proxy",
+    "fetch",
+    "http",
+    "https",
+    "network",
+    "socks5h",
+    "websocket"
+  ],
+  "author": "phederal",
+  "license": "MIT",
+  "files": [
+    "dist",
+    "LICENSE",
+    "THIRD_PARTY_LICENSES",
+    "README.md"
+  ],
+  "devDependencies": {
+    "@biomejs/biome": "latest",
+    "@types/bun": "^1.5.0",
+    "@types/ws": "^8.18.2",
+    "socks-proxy-agent": "^10.1.1",
+    "typescript": "^5.9.3"
+  }
 }
