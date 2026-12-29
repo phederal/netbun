@@ -1,37 +1,37 @@
-# netbun
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/phederal/netbun/main/assets/banner-dark.svg">
+    <img src="https://raw.githubusercontent.com/phederal/netbun/main/assets/banner-light.svg" alt="netbun" width="720">
+  </picture>
+</h1>
 
-[![CI](https://github.com/phederal/netbun/actions/workflows/ci.yml/badge.svg)](https://github.com/phederal/netbun/actions/workflows/ci.yml)
-[![npm version](https://badge.fury.io/js/netbun.svg)](https://badge.fury.io/js/netbun)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+<p align="center">
+  <b><code>fetch</code> and <code>WebSocket</code> for <a href="https://bun.sh">Bun</a> with SOCKS5, HTTP and HTTPS proxies.</b><br>
+  Zero dependencies. A broken proxy is an error, never a silent direct connection.
+</p>
 
-A high-performance, zero-dependency fetch implementation for [Bun](https://bun.sh) with comprehensive proxy support, including SOCKS5, HTTP, and HTTPS proxies. Features automatic decompression, redirect handling, connection pooling, and more.
+<p align="center">
+  <a href="https://www.npmjs.com/package/netbun"><img src="https://img.shields.io/npm/v/netbun?style=flat-square&label=npm&labelColor=1b1a18&color=c2703d" alt="npm version"></a>
+  <a href="https://bun.sh"><img src="https://img.shields.io/badge/bun-%E2%89%A5%201.5-c2703d?style=flat-square&labelColor=1b1a18" alt="Bun 1.5 or later"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-c2703d?style=flat-square&labelColor=1b1a18" alt="MIT license"></a>
+</p>
 
-This library extends Bun's native capabilities by providing a drop-in replacement for `fetch` that supports various proxy protocols and advanced networking features not available in the standard implementation.
+<p align="center">
+  <a href="#installation">Installation</a> &nbsp;&middot;&nbsp;
+  <a href="#usage">Usage</a> &nbsp;&middot;&nbsp;
+  <a href="#the-proxy-option">Options</a> &nbsp;&middot;&nbsp;
+  <a href="#proxy-formats">Proxy formats</a> &nbsp;&middot;&nbsp;
+  <a href="#how-it-works">How it works</a>
+</p>
 
-## Table of Contents
+---
 
--   [Features](#features)
--   [Installation](#installation)
--   [Usage](#usage)
--   [Examples](#examples)
--   [API](#api)
--   [Configuration](#configuration)
--   [Supported Formats](#supported-formats)
--   [License](#license)
+Bun itself only supports HTTP and HTTPS proxies. netbun adds SOCKS5 and hands everything else to Bun's native implementation.
 
-## Features
-
--   🚀 **Zero Dependencies**: Uses only Bun/Node native modules (`net`, `tls`, `zlib`).
--   🧦 **Comprehensive Proxy Support**: SOCKS5, HTTP, and HTTPS proxies with automatic fallback.
--   🔒 **SOCKS5**: Full handshake with Username/Password authentication (RFC 1928/1929).
--   🌐 **HTTPS/TLS**: Automatic socket upgrade to TLS for secure connections.
--   📦 **Native Fetch API**: Drop-in replacement with identical interface to standard `fetch`.
--   ⚡ **High Performance**: Connection pooling, streaming responses, and optimized parsing.
--   🔄 **Decompression**: Supports gzip, deflate, brotli, and zstd encodings.
--   ↩️ **Redirect Handling**: Full support for follow, manual, and error redirect modes.
--   🔧 **Proxy URL Converter**: Converts between various non-standard proxy formats.
--   🌍 **IPv6 Support**: Full IPv6 address handling in proxy configurations.
--   🛡️ **Security**: Proper header preservation, authentication, and connection management.
+| Proxy | `fetch` in Bun | `WebSocket` in Bun | netbun |
+| --- | --- | --- | --- |
+| `http://`, `https://` | yes | yes | yes |
+| `socks5://`, `socks5h://` | no | no | yes |
 
 ## Installation
 
@@ -39,200 +39,106 @@ This library extends Bun's native capabilities by providing a drop-in replacemen
 bun add netbun
 ```
 
+Requires Bun 1.5 or later.
+
 ## Usage
 
-Import `fetch` from the library and use the `proxy` option in the init object. The library supports various proxy protocols and automatically handles connection details.
-
 ```typescript
-import { fetch } from 'netbun';
-
-// Use SOCKS5 proxy
-const response = await fetch('https://api.example.com', {
-  proxy: 'socks5://user:pass@proxy.example.com:1080'
-});
-
-// Use HTTP proxy
-const response2 = await fetch('https://api.example.com', {
-  proxy: 'http://user:pass@proxy.example.com:8080'
-});
-
-// No proxy - falls back to native fetch
-const response3 = await fetch('https://api.example.com');
-```
-
-## Examples
-
-### Basic GET Request
-
-```typescript
-import { fetch } from 'netbun';
+import { fetch, WebSocket } from 'netbun';
 
 const response = await fetch('https://api.ipify.org?format=json', {
-	proxy: 'socks5://myuser:mypass@127.0.0.1:1080',
+	proxy: 'socks5://user:pass@proxy.example.com:1080',
 });
+console.log(await response.json());
 
-const data = await response.json();
-console.log(data);
-```
-
-### POST Request with Custom Headers
-
-```typescript
-import { fetch } from 'netbun';
-
-const response = await fetch('https://example.com/api/data', {
-	method: 'POST',
-	body: JSON.stringify({ key: 'value' }),
-	headers: {
-		'Content-Type': 'application/json',
-		Authorization: 'Bearer token',
-	},
-	proxy: 'socks5://user:pass@proxy.server.com:1080',
+const ws = new WebSocket('wss://echo.example.com', {
+	proxy: 'socks5://user:pass@proxy.example.com:1080',
 });
+ws.onmessage = (event) => console.log(event.data);
 ```
 
-### Redirect Handling
+Both accept the options of their native counterparts. Through a SOCKS5 proxy, HTTP/2, HTTP/3, `Bun.FetchSession` and subclasses of `WebSocket` are not supported and throw; `verbose` has no effect.
+
+### Replacing the globals
 
 ```typescript
-import { fetch } from 'netbun';
+import { fetchPatch, webSocketPatch } from 'netbun';
 
-// Follow redirects (default)
-const response = await fetch('https://httpbin.org/redirect/3', {
-	proxy: 'socks5://user:pass@proxy.com:1080'
-});
-
-// Error on redirect
-try {
-	await fetch('https://httpbin.org/redirect/1', {
-		proxy: 'socks5://user:pass@proxy.com:1080',
-		redirect: 'error'
-	});
-} catch (error) {
-	console.log('Redirect blocked:', error.message);
-}
+fetchPatch();
+webSocketPatch();
 ```
 
-### Using Different Proxy Types
+## The `proxy` option
 
-```typescript
-import { fetch } from 'netbun';
+| Value | Meaning |
+| --- | --- |
+| `string` or `URL` | Proxy in any [supported format](#proxy-formats) |
+| `{ url, ... }` | The same, with the options below |
+| `false`, `null` or `''` | Connect directly, ignoring the environment |
+| not set | Use the [environment](#environment-variables) |
 
-// SOCKS5 proxy
-await fetch('https://example.com', { proxy: 'socks5://user:pass@host:1080' });
+| Option | Meaning |
+| --- | --- |
+| `resolveDnsLocally` | SOCKS5: resolve the hostname on this machine (IPv4). By default the proxy does it, for `socks5://` as well as `socks5h://`, so DNS queries do not leak |
+| `respectNoProxy` | Whether `NO_PROXY` may bypass this proxy. For an explicit SOCKS5 proxy the default is `false`; for HTTP and HTTPS proxies Bun's default applies, `true` |
+| `headers` | HTTP and HTTPS proxies: extra headers for the proxy |
+| `tls` | `WebSocket` with an HTTPS proxy: TLS options for the proxy connection |
 
-// HTTP proxy
-await fetch('https://example.com', { proxy: 'http://user:pass@host:8080' });
+A proxy that cannot be understood throws. netbun never falls back to a direct connection.
 
-// HTTPS proxy
-await fetch('https://example.com', { proxy: 'https://user:pass@host:8080' });
-```
+When a SOCKS5 proxy fails, `fetch` rejects with a `TypeError` whose `code` is `ERR_PROXY_TUNNEL`; the message contains the reason.
 
-### Drop-in Replacement
+### Environment variables
 
-The library falls back to native `fetch` when no proxy is specified, making it safe to use as a global replacement.
+Checked in this order, in upper or lower case:
 
-```typescript
-// Uses proxy
-await fetch('https://secret-service.com', { proxy: 'socks5://...' });
+1. `SOCKS5_PROXY`, `SOCKS_PROXY`
+2. `HTTPS_PROXY` for `https:` and `wss:`, `HTTP_PROXY` for `http:` and `ws:`
+3. `ALL_PROXY`
+4. the other variable of step 2
 
-// Uses standard connection
-await fetch('https://google.com');
-```
+`NO_PROXY` applies to proxies from the environment.
 
-## API
+## Proxy formats
 
-### `fetch(input: string | URL | Request, init?: RequestInit & { proxy?: string | { url: string; resolveDnsLocally?: boolean } }): Promise<Response>`
+- `protocol://user:pass@host:port`
+- `protocol://host:port:user:pass`
+- `protocol://host:port@user:pass`
 
-An enhanced fetch function with comprehensive proxy support and advanced networking features.
+The protocol is `socks5`, `socks5h`, `http` or `https`; without one, `socks5` is assumed (`http` in `HTTP_PROXY`, `HTTPS_PROXY` and `ALL_PROXY`). Credentials are optional. IPv6 hosts are written in brackets.
 
--   **Parameters**:
-    -   `input`: The URL, Request object, or string to fetch.
-    -   `init`: Optional init object with standard fetch options plus:
-        -   `proxy`: Proxy configuration string or object
-        -   `redirect`: Redirect handling mode ('follow', 'error', 'manual')
--   **Returns**: A Promise that resolves to a Response object.
--   **Throws**: Errors for invalid proxy URLs, connection failures, or redirect errors.
-
-**Proxy Support**:
--   SOCKS5: `socks5://user:pass@host:port`
--   HTTP: `http://user:pass@host:port`
--   HTTPS: `https://user:pass@host:port`
-
-If no `proxy` is provided, it falls back to the native `globalThis.fetch`.
-
-### `convert(proxyUrl: string | string[], skipInvalid?: boolean): string | string[]`
-
-Converts proxy URL(s) from various non-standard formats to the standard proxy URL format.
-
--   **Parameters**:
-    -   `proxyUrl`: Single proxy URL string or array of proxy URLs in any supported format.
-    -   `skipInvalid`: (Optional) If `true` and array is passed, skips invalid URLs instead of throwing errors. Default: `false`.
--   **Returns**: Standard proxy URL(s) in format `protocol://[user:pass@]host:port`.
--   **Throws**: Error if the proxy URL format is invalid (unless `skipInvalid` is `true` for arrays).
-
-See [Supported Formats](#supported-formats) for detailed examples.
-
-## Configuration
-
-### Proxy URL Formats
-
-The library supports various proxy protocols and authentication methods:
-
-#### SOCKS5
--   **No Auth**: `socks5://127.0.0.1:9050`
--   **With Auth**: `socks5://user:password@proxy.example.com:1080`
--   **IPv6**: `socks5://user:password@[2001:db8::1]:1080`
-
-#### HTTP/HTTPS
--   **No Auth**: `http://proxy.example.com:8080`
--   **With Auth**: `https://user:password@proxy.example.com:8080`
-
-### Environment Variables
-
-The library also respects standard proxy environment variables:
--   `SOCKS5_PROXY`
--   `SOCKS_PROXY`
--   `HTTP_PROXY`
--   `HTTPS_PROXY`
-
-#### HTTP/HTTPS
--   **No Auth**: `http://proxy.example.com:8080`
--   **With Auth**: `https://user:password@proxy.example.com:8080`
-
-### Environment Variables
-
-The library also respects standard proxy environment variables:
--   `SOCKS5_PROXY`
--   `SOCKS_PROXY`
--   `HTTP_PROXY`
--   `HTTPS_PROXY`
-
-## Supported Formats
-
-The `convert` function supports various non-standard proxy URL formats for maximum compatibility:
-
--   **Standard**: `protocol://[user:pass@]host:port`
--   **Colon-separated**: `protocol://host:port:username:password`
--   **Inverted**: `protocol://host:port@user:pass`
--   **Without protocol**: `host:port:username:password` (defaults to `socks5`)
--   **IPv6**: `[2001:db8::1]:1080` or `socks5://[2001:db8::1]:1080`
-
-**Supported protocols**: `socks5`, `http`, `https`
+`convert()` turns any of them into a standard URL:
 
 ```typescript
 import { convert } from 'netbun';
 
-// Convert various formats
-convert('proxy.example.com:1080:user:pass')
+convert('proxy.example.com:1080:user:pass');
 // => 'socks5://user:pass@proxy.example.com:1080'
 
-convert('socks5://proxy.com:1080@admin:secret')
-// => 'socks5://admin:secret@proxy.com:1080'
+convert(['http://proxy.com:8080@admin:p/ss', 'garbage'], true); // true: skip invalid
+// => ['http://admin:p%2Fss@proxy.com:8080']
+```
 
-convert('[2001:db8::1]:1080:user:pass')
-// => 'socks5://user:pass@[2001:db8::1]:1080'
+## How it works
+
+| | No proxy, HTTP, HTTPS | SOCKS5 |
+| --- | --- | --- |
+| `fetch` | Bun's native `fetch` | `node:http(s)` with a SOCKS5 agent |
+| `WebSocket` | Bun's native `WebSocket` | `ws`, which is built into Bun, with the same agent |
+
+Bun's `fetch` ignores `agent` and connects directly, which is why netbun does not pass it on. Connections through SOCKS5 are kept alive for 60 seconds and never shared between proxies. TLS is end to end between Bun and the target.
+
+## Performance
+
+`bun run bench` compares netbun with native Bun on local servers.
+
+## Development
+
+```bash
+bun test ./test   # real local proxies and web servers, no network needed
+bun run bench
 ```
 
 ## License
 
-MIT
+MIT. The SOCKS5 agent is based on [`socks-proxy-agent`, `agent-base`](https://github.com/TooTallNate/proxy-agents) and [`socks`](https://github.com/JoshGlazebrook/socks), see [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).
