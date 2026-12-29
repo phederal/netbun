@@ -18,6 +18,7 @@
   "scripts": {
     "build": "rm -rf dist && bun build --target=bun --packages=external --minify --sourcemap src/index.ts --outdir=dist && bun x tsc",
     "test": "bun test --timeout 25000 ./test",
+    "live": "bun test/live.ts",
     "bench": "bun bench/index.ts",
     "lint": "biome check ./src --fix"
   },
